@@ -1,0 +1,89 @@
+{
+  "client": "Thunder Client",
+  "collectionName": "EthApp Admin/Rewards API",
+  "dateExported": "2025-09-22T06:00:00.000Z",
+  "version": "1.1",
+  "folders": [],
+  "requests": [
+    {
+      "containerId": "",
+      "name": "GET admin-config",
+      "url": "{{SUPABASE_URL}}/functions/v1/admin-config",
+      "method": "GET",
+      "headers": [
+        { "name": "apikey", "value": "{{ANON_KEY}}" },
+        { "name": "Authorization", "value": "Bearer {{ANON_KEY}}" }
+      ]
+    },
+    {
+      "containerId": "",
+      "name": "POST admin-config (save)",
+      "url": "{{SUPABASE_URL}}/functions/v1/admin-config",
+      "method": "POST",
+      "headers": [
+        { "name": "apikey", "value": "{{SERVICE_ROLE_KEY}}" },
+        { "name": "Authorization", "value": "Bearer {{SERVICE_ROLE_KEY}}" },
+        { "name": "x-admin-token", "value": "{{ADMIN_TOKEN}}" },
+        { "name": "content-type", "value": "application/json" }
+      ],
+      "body": {
+        "type": "json",
+        "raw": "{ \"SEEING_AMOUNT\": 1.5, \"PEER_LEVELS\": 5, \"PEER_AMOUNT\": 2 }"
+      }
+    },
+    {
+      "containerId": "",
+      "name": "POST rewards: subscribe",
+      "url": "{{SUPABASE_URL}}/functions/v1/rewards",
+      "method": "POST",
+      "headers": [
+        { "name": "apikey", "value": "{{ANON_KEY}}" },
+        { "name": "Authorization", "value": "Bearer {{ANON_KEY}}" },
+        { "name": "content-type", "value": "application/json" }
+      ],
+      "body": {
+        "type": "json",
+        "raw": "{ \"eventType\":\"subscribe\", \"actorId\":\"USER_NEW\", \"uplines\":[\"U1\",\"U2\",\"U3\",\"U4\",\"U5\"], \"hasNetworkIds\":[\"U3\"] }"
+      }
+    },
+    {
+      "containerId": "",
+      "name": "GET users-admin",
+      "url": "{{SUPABASE_URL}}/functions/v1/users-admin?limit=20&offset=0",
+      "method": "GET",
+      "headers": [
+        { "name": "apikey", "value": "{{ANON_KEY}}" },
+        { "name": "Authorization", "value": "Bearer {{ANON_KEY}}" }
+      ]
+    },
+    {
+      "containerId": "",
+      "name": "POST users-admin (save)",
+      "url": "{{SUPABASE_URL}}/functions/v1/users-admin",
+      "method": "POST",
+      "headers": [
+        { "name": "apikey", "value": "{{SERVICE_ROLE_KEY}}" },
+        { "name": "Authorization", "value": "Bearer {{SERVICE_ROLE_KEY}}" },
+        { "name": "x-admin-token", "value": "{{ADMIN_TOKEN}}" },
+        { "name": "content-type", "value": "application/json" }
+      ],
+      "body": { "type":"json", "raw": "{ \"list\": [ {\"id\":\"10001\",\"name\":\"user123\",\"level\":\"vip\"} ] }" }
+    },
+    {
+      "containerId": "",
+      "name": "GET tx-admin",
+      "url": "{{SUPABASE_URL}}/functions/v1/tx-admin?limit=20&offset=0",
+      "method": "GET",
+      "headers": [
+        { "name": "apikey", "value": "{{ANON_KEY}}" },
+        { "name": "Authorization", "value": "Bearer {{ANON_KEY}}" }
+      ]
+    }
+  ],
+  "env": [
+    { "name": "SUPABASE_URL", "value": "https://YOUR-PROJECT.supabase.co" },
+    { "name": "ANON_KEY", "value": "YOUR_ANON_KEY" },
+    { "name": "SERVICE_ROLE_KEY", "value": "YOUR_SERVICE_ROLE_KEY" },
+    { "name": "ADMIN_TOKEN", "value": "YOUR_ADMIN_TOKEN" }
+  ]
+}

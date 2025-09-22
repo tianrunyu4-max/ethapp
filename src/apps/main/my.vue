@@ -46,24 +46,24 @@
         </button>
       </template>
 
-      <!-- 订阅会员 -->
+      <!-- 订阅代理 -->
       <template v-else-if="memberLevel === 'member'">
         <div class="membership-header">
           <div class="status-icon member">💎</div>
           <div class="membership-info">
-            <div class="membership-title">量子会员</div>
+            <div class="membership-title">量子代理</div>
             <div class="membership-desc">享受完整算力权限</div>
           </div>
         </div>
         <div class="membership-badge">MEMBER</div>
       </template>
 
-      <!-- VIP会员 -->
+      <!-- VIP代理 -->
       <template v-else-if="memberLevel === 'vip'">
         <div class="membership-header">
           <div class="status-icon vip">🏆</div>
           <div class="membership-info">
-            <div class="membership-title">量子VIP</div>
+            <div class="membership-title">量子VIP代理</div>
             <div class="membership-desc">至尊算力特权</div>
           </div>
         </div>
@@ -145,7 +145,7 @@ const quickActions = ref([
   { id: 1, icon: '💸', label: '量子转账', route: '/transfer' },
   { id: 2, icon: '👥', label: '群聊通讯', route: '/group-chat' },
   { id: 3, icon: '📋', label: '制度规则', route: '/rules' },
-  { id: 4, icon: '💎', label: '会员中心', route: '/subscribe' },
+  { id: 4, icon: '💎', label: '代理中心', route: '/subscribe' },
   { id: 5, icon: '🛠️', label: '管理后台', route: '/admin' }
 ])
 

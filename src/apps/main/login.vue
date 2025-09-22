@@ -33,10 +33,10 @@
             <div class="quantum-ring" v-for="i in 4" :key="i"></div>
           </div>
           <div class="logo-icon">🔷</div>
-          <h1 class="logo-text">10ETC</h1>
+          <h1 class="logo-text">AI 科技改变生活</h1>
         </div>
         <p class="subtitle">
-          <span class="cyber-text" data-text="安全登录系统">安全登录系统</span>
+          <span class="cyber-text" data-text="一次订阅 · 终生免费 · 持续收入">一次订阅 · 终生免费 · 持续收入</span>
         </p>
       </div>
 

@@ -42,14 +42,14 @@
         :class="{ active: activeFilter === 'member' }"
         @click="activeFilter = 'member'"
       >
-        会员
+        代理
       </div>
       <div 
         class="filter-item" 
         :class="{ active: activeFilter === 'vip' }"
         @click="activeFilter = 'vip'"
       >
-        VIP
+        VIP代理
       </div>
       <div 
         class="filter-item" 
@@ -81,8 +81,8 @@ const groupList = ref([
   },
   {
     id: 2,
-    name: '会员交流群',
-    description: '订阅会员专属交流群',
+    name: '代理交流群',
+    description: '订阅代理专属交流群',
     avatar: '',
     onlineCount: 356,
     unreadCount: 0,
@@ -90,8 +90,8 @@ const groupList = ref([
   },
   {
     id: 3,
-    name: 'VIP精英群',
-    description: 'VIP用户高端交流群',
+    name: 'VIP代理精英群',
+    description: 'VIP代理高端交流群',
     avatar: '',
     onlineCount: 89,
     unreadCount: 12,

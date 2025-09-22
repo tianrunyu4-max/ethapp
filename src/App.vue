@@ -33,7 +33,7 @@
         <div class="nav-ripple member"></div>
         <div class="member-glow"></div>
         <i class="nav-icon">💎</i>
-        <span class="nav-label">会员</span>
+        <span class="nav-label">代理</span>
         <div class="nav-energy member"></div>
       </router-link>
       

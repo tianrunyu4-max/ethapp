@@ -8,5 +8,14 @@ export default defineConfig({
     alias: {
       '@': '/src'
     }
+  },
+  server: {
+    proxy: {
+      // 将 /functions/v1 代理到本地 Supabase Edge Functions
+      '/functions/v1': {
+        target: 'http://localhost:54321',
+        changeOrigin: true
+      }
+    }
   }
 })

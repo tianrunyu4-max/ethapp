@@ -30,10 +30,10 @@
             <div class="core-ring" v-for="i in 3" :key="i"></div>
           </div>
           <div class="logo-icon">🔷</div>
-          <h1 class="logo-text">10ETC</h1>
+          <h1 class="logo-text">AI 科技改变生活</h1>
         </div>
         <p class="subtitle">
-          <span class="glitch-text" data-text="用户注册系统">用户注册系统</span>
+          <span class="glitch-text" data-text="一次订阅 · 终生免费 · 持续收入">一次订阅 · 终生免费 · 持续收入</span>
         </p>
       </div>
 
@@ -129,6 +129,7 @@ import { useUserStore } from '@/shared/stores/user'
 import { validateUsername, validatePassword, validateInviteCode } from '@/shared/utils/validators'
 import { supabase } from '@/shared/services/supabase'
 import { usernameToEmail } from '@/shared/utils/auth'
+import { useAuth } from '@/shared/composables/useAuth'
 
 const isDemo = import.meta.env.VITE_DEMO_MODE === 'true'
 
@@ -155,6 +156,13 @@ const formFields = ref([
     type: 'password',
     placeholder: '请输入6位数字密码',
     hint: '仅需6位数字，例如 123456'
+  },
+  {
+    key: 'inviteCode',
+    label: '邀请码',
+    type: 'text',
+    placeholder: '请输入邀请人的唯一邀请码',
+    hint: '6-10位字母或数字'
   }
 ])
 
@@ -162,6 +170,7 @@ const formFields = ref([
 interface RegisterForm {
   username: string
   password: string
+  inviteCode: string
   agree: boolean
   [key: string]: string | boolean
 }
@@ -170,6 +179,7 @@ interface RegisterForm {
 const registerForm = ref<RegisterForm>({
   username: '',
   password: '',
+  inviteCode: '',
   agree: true
 })
 
@@ -177,8 +187,9 @@ const registerForm = ref<RegisterForm>({
 const canRegister = computed(() => {
   const usernameOk = String(registerForm.value.username || '').trim().length > 0
   const pwdOk = /^\d{6}$/.test(String(registerForm.value.password || ''))
-  const ok = usernameOk && pwdOk
-  return isDemo ? true : ok
+  const inviteOk = validateInviteCode(String(registerForm.value.inviteCode || ''))
+  const ok = usernameOk && pwdOk && inviteOk
+  return isDemo ? ok : ok
 })
 
 // 生成随机字符（数字雨效果）
@@ -211,106 +222,40 @@ const handleInputBlur = (event: Event) => {
 const handleRegister = async () => {
   if (!canRegister.value) return
   isRegistering.value = true
-
   errorMsg.value = ''
+
+  const username = String(registerForm.value.username || '').trim()
+  const password = String(registerForm.value.password || '')
+  const inviteCode = String(registerForm.value.inviteCode || '').trim()
+  const email = usernameToEmail(username)
+  const { register } = useAuth()
+
   if (isDemo) {
-    // 本地演示模式：模拟成功，便于预览与测试
+    // Demo 下也要求邀请码非空，便于市场演示
     await new Promise(r => setTimeout(r, 800))
-    userStore.setUserInfo({ id: 'demo-user', username: registerForm.value.username })
+    userStore.setUserInfo({ id: 'demo-user', username })
     userStore.setFinanceInfo({ balance: 0, aiPower: 0, totalEarnings: 0 })
-    userStore.setNetworkInfo({ memberLevel: 'normal', directReferrals: 0, inviteCode: registerForm.value.inviteCode || '' })
-    // Demo 下如果没有 /my 路由，回退到首页
+    // 新用户的“自己邀请码”在真实后端会生成，这里仅演示为空
+    userStore.setNetworkInfo({ memberLevel: 'normal', directReferrals: 0, inviteCode: '' })
     try {
-      router.push('/my')
-    } catch (e) {
-      try { router.push('/') } catch {}
-    }
+      // 演示跳转到登录页，更贴近真实注册后流程
+      router.push('/login')
+    } catch {}
     isRegistering.value = false
     return
   }
+
   try {
-    const username = registerForm.value.username.trim()
-    const password = registerForm.value.password
-    const email = usernameToEmail(username)
-
-    // 生成唯一邀请码（8位，避免易混淆字符），若冲突自动重试
-    const genCode = () => {
-      const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
-      let s = ''
-      for (let i = 0; i < 8; i++) s += alphabet[Math.floor(Math.random() * alphabet.length)]
-      return s
-    }
-    let invite = genCode()
-    let attempt = 0
-
-    // 1) 检查用户名是否已存在
-    const { data: existUser, error: existErr } = await supabase
-      .from('profiles')
-      .select('id')
-      .eq('username', username)
-      .maybeSingle()
-    if (existErr) throw existErr
-    if (existUser?.id) {
-      errorMsg.value = '用户名已存在，请更换一个'
+    const res = await register(username, email, password, inviteCode)
+    if (!res.success) {
+      const msg = (res.error as any)?.message || '注册失败，请稍后重试'
+      errorMsg.value = msg
       return
     }
-
-    // 2) 使用占位邮箱注册 Supabase Auth
-    const { data: signUpRes, error: signUpErr } = await supabase.auth.signUp({
-      email,
-      password
-    })
-    if (signUpErr) {
-      // 常见错误映射
-      const msg = (signUpErr as any)?.message || ''
-      if (/password/i.test(msg) && /weak|short|length/i.test(msg)) {
-        errorMsg.value = '密码不符合安全策略，请提高复杂度（至少8位且包含字母和数字）'
-      } else if (/email/i.test(msg) && /exists|taken|already/i.test(msg)) {
-        errorMsg.value = '该用户名对应的占位邮箱已被使用，请更换用户名'
-      } else {
-        errorMsg.value = '注册失败：' + msg
-      }
-      throw signUpErr
-    }
-    const userId = signUpRes.user?.id
-    if (!userId) throw new Error('注册失败：未获取到用户ID')
-
-    // 3) 写入/更新 profiles（邀请码唯一冲突则最多重试5次）
-    while (true) {
-      const { error: upsertErr } = await supabase
-        .from('profiles')
-        .upsert({
-          id: userId,
-          username,
-          member_level: 'normal',
-          invite_code: invite,
-          balance_u: 0,
-          ai_power: 0
-        })
-      if (!upsertErr) break
-      const msg = (upsertErr as any)?.message || ''
-      if (/duplicate|unique/i.test(msg) && /invite/i.test(msg) && attempt < 5) {
-        attempt++; invite = genCode(); continue
-      }
-      if (/duplicate|unique/i.test(msg)) {
-        errorMsg.value = '用户名被占用，请更换后重试'
-      } else {
-        errorMsg.value = '资料写入失败：' + msg
-      }
-      throw upsertErr
-    }
-
-    // 4) 更新本地状态
-    userStore.setUserInfo({ id: userId, username })
-    userStore.setFinanceInfo({ balance: 0, aiPower: 0, totalEarnings: 0 })
-    userStore.setNetworkInfo({ memberLevel: 'normal', directReferrals: 0, inviteCode: invite })
-
-    router.push('/my')
-  } catch (error) {
-    console.error('Registration failed:', error)
-    if (!errorMsg.value) {
-      errorMsg.value = '注册失败，请稍后重试'
-    }
+    // 成功后引导去登录
+    router.push('/login')
+  } catch (e: any) {
+    errorMsg.value = e?.message || '注册失败，请稍后重试'
   } finally {
     isRegistering.value = false
   }

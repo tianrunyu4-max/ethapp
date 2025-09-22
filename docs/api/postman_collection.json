@@ -1,0 +1,220 @@
+{
+  "info": {
+    "name": "EthApp Admin/Rewards API",
+    "_postman_id": "6c8b2a56-9e1c-4f2a-9f6a-abcde1234567",
+    "description": "Admin Config, Rewards, Users, Chat, Transactions — Supabase Edge Functions",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Admin Config",
+      "item": [
+        {
+          "name": "GET admin-config (read current)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "apikey", "value": "{{ANON_KEY}}" },
+              { "key": "Authorization", "value": "Bearer {{ANON_KEY}}" }
+            ],
+            "url": { "raw": "{{SUPABASE_URL}}/functions/v1/admin-config", "host": ["{{SUPABASE_URL}}"], "path": ["functions","v1","admin-config"] }
+          }
+        },
+        {
+          "name": "POST admin-config (save, requires ADMIN_TOKEN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "apikey", "value": "{{SERVICE_ROLE_KEY}}" },
+              { "key": "Authorization", "value": "Bearer {{SERVICE_ROLE_KEY}}" },
+              { "key": "content-type", "value": "application/json" },
+              { "key": "x-admin-token", "value": "{{ADMIN_TOKEN}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"SEEING_AMOUNT\": 1.5,\n  \"PEER_LEVELS\": 5,\n  \"PEER_AMOUNT\": 2,\n  \"BONUS_PER_PAYMENT\": 1,\n  \"MIN_BASE_RATE\": 0.003,\n  \"MIN_PER_REF_BOOST\": 0.0005,\n  \"MIN_MAX_BOOST\": 0.01,\n  \"MIN_RESTART_THRESH\": 1000,\n  \"MIN_BURN_RATE\": 0.02,\n  \"MIN_EXIT_MULTIPLE\": 3,\n  \"MIN_MAX_MACHINES\": 10,\n  \"MIN_COST_PER_MACHINE\": 100\n}"
+            },
+            "url": { "raw": "{{SUPABASE_URL}}/functions/v1/admin-config", "host": ["{{SUPABASE_URL}}"], "path": ["functions","v1","admin-config"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rewards",
+      "item": [
+        {
+          "name": "POST rewards: subscribe (seeing -> peer)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "apikey", "value": "{{ANON_KEY}}" },
+              { "key": "Authorization", "value": "Bearer {{ANON_KEY}}" },
+              { "key": "content-type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventType\": \"subscribe\",\n  \"actorId\": \"USER_NEW\",\n  \"uplines\": [\"U1\",\"U2\",\"U3\",\"U4\",\"U5\"],\n  \"hasNetworkIds\": [\"U3\"],\n  \"p_event_id\": \"e-{{timestamp}}\",\n  \"ts\": {{timestamp}}\n}"
+            },
+            "url": { "raw": "{{SUPABASE_URL}}/functions/v1/rewards", "host": ["{{SUPABASE_URL}}"], "path": ["functions","v1","rewards"] }
+          }
+        },
+        {
+          "name": "POST rewards: bonus_settle (daily dividend)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "apikey", "value": "{{ANON_KEY}}" },
+              { "key": "Authorization", "value": "Bearer {{ANON_KEY}}" },
+              { "key": "content-type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"eventType\": \"bonus_settle\",\n  \"actorId\": \"SYSTEM\",\n  \"newOrders\": 120,\n  \"eligibleUserIds\": [\"U1\",\"U2\",\"U3\"],\n  \"carryOver\": 0\n}" },
+            "url": { "raw": "{{SUPABASE_URL}}/functions/v1/rewards", "host": ["{{SUPABASE_URL}}"], "path": ["functions","v1","rewards"] }
+          }
+        },
+        {
+          "name": "POST rewards: mining_daily",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "apikey", "value": "{{ANON_KEY}}" },
+              { "key": "Authorization", "value": "Bearer {{ANON_KEY}}" },
+              { "key": "content-type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"eventType\": \"mining_daily\",\n  \"actorId\": \"USER_X\",\n  \"mining\": { \"initialPower\": 1000, \"releasedPower\": 150, \"activeMachines\": 10, \"todayNewPower\": 100, \"directReferrals\": 10 }\n}" },
+            "url": { "raw": "{{SUPABASE_URL}}/functions/v1/rewards", "host": ["{{SUPABASE_URL}}"], "path": ["functions","v1","rewards"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users Admin",
+      "item": [
+        {
+          "name": "GET users-admin (limit/offset/q)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "apikey", "value": "{{ANON_KEY}}" },
+              { "key": "Authorization", "value": "Bearer {{ANON_KEY}}" }
+            ],
+            "url": { "raw": "{{SUPABASE_URL}}/functions/v1/users-admin?limit=20&offset=0&q=", "host": ["{{SUPABASE_URL}}"], "path": ["functions","v1","users-admin"], "query":[{"key":"limit","value":"20"},{"key":"offset","value":"0"},{"key":"q","value":""}] }
+          }
+        },
+        {
+          "name": "POST users-admin (save all, requires ADMIN_TOKEN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "apikey", "value": "{{SERVICE_ROLE_KEY}}" },
+              { "key": "Authorization", "value": "Bearer {{SERVICE_ROLE_KEY}}" },
+              { "key": "x-admin-token", "value": "{{ADMIN_TOKEN}}" },
+              { "key": "content-type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{ \"list\": [ {\"id\":\"10001\",\"name\":\"user123\",\"level\":\"vip\",\"created_at\":\"2025-01-01T00:00:00Z\"} ] }" },
+            "url": { "raw": "{{SUPABASE_URL}}/functions/v1/users-admin", "host": ["{{SUPABASE_URL}}"], "path": ["functions","v1","users-admin"] }
+          }
+        },
+        {
+          "name": "DELETE users-admin (truncate, requires ADMIN_TOKEN)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "apikey", "value": "{{SERVICE_ROLE_KEY}}" },
+              { "key": "Authorization", "value": "Bearer {{SERVICE_ROLE_KEY}}" },
+              { "key": "x-admin-token", "value": "{{ADMIN_TOKEN}}" }
+            ],
+            "url": { "raw": "{{SUPABASE_URL}}/functions/v1/users-admin", "host": ["{{SUPABASE_URL}}"], "path": ["functions","v1","users-admin"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chat Admin",
+      "item": [
+        {
+          "name": "GET chat-admin (limit/offset/q)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "apikey", "value": "{{ANON_KEY}}" },
+              { "key": "Authorization", "value": "Bearer {{ANON_KEY}}" }
+            ],
+            "url": { "raw": "{{SUPABASE_URL}}/functions/v1/chat-admin?limit=20&offset=0&q=", "host": ["{{SUPABASE_URL}}"], "path": ["functions","v1","chat-admin"], "query":[{"key":"limit","value":"20"},{"key":"offset","value":"0"},{"key":"q","value":""}] }
+          }
+        },
+        {
+          "name": "POST chat-admin (save all, requires ADMIN_TOKEN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "apikey", "value": "{{SERVICE_ROLE_KEY}}" },
+              { "key": "Authorization", "value": "Bearer {{SERVICE_ROLE_KEY}}" },
+              { "key": "x-admin-token", "value": "{{ADMIN_TOKEN}}" },
+              { "key": "content-type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{ \"list\": [ {\"id\":\"room1\",\"name\":\"官方群\",\"muted\":false,\"created_at\":\"2025-01-01T00:00:00Z\"} ] }" },
+            "url": { "raw": "{{SUPABASE_URL}}/functions/v1/chat-admin", "host": ["{{SUPABASE_URL}}"], "path": ["functions","v1","chat-admin"] }
+          }
+        },
+        {
+          "name": "DELETE chat-admin (truncate, requires ADMIN_TOKEN)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "apikey", "value": "{{SERVICE_ROLE_KEY}}" },
+              { "key": "Authorization", "value": "Bearer {{SERVICE_ROLE_KEY}}" },
+              { "key": "x-admin-token", "value": "{{ADMIN_TOKEN}}" }
+            ],
+            "url": { "raw": "{{SUPABASE_URL}}/functions/v1/chat-admin", "host": ["{{SUPABASE_URL}}"], "path": ["functions","v1","chat-admin"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Transactions Admin",
+      "item": [
+        {
+          "name": "GET tx-admin (limit/offset/q)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "apikey", "value": "{{ANON_KEY}}" },
+              { "key": "Authorization", "value": "Bearer {{ANON_KEY}}" }
+            ],
+            "url": { "raw": "{{SUPABASE_URL}}/functions/v1/tx-admin?limit=20&offset=0&q=", "host": ["{{SUPABASE_URL}}"], "path": ["functions","v1","tx-admin"], "query":[{"key":"limit","value":"20"},{"key":"offset","value":"0"},{"key":"q","value":""}] }
+          }
+        },
+        {
+          "name": "POST tx-admin (save all, requires ADMIN_TOKEN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "apikey", "value": "{{SERVICE_ROLE_KEY}}" },
+              { "key": "Authorization", "value": "Bearer {{SERVICE_ROLE_KEY}}" },
+              { "key": "x-admin-token", "value": "{{ADMIN_TOKEN}}" },
+              { "key": "content-type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{ \"list\": [ {\"id\":\"TX38940283\",\"user\":\"user123\",\"type\":\"充值\",\"amount\":30,\"status\":\"已完成\",\"time\":\"2025-07-25T08:30:00Z\"} ] }" },
+            "url": { "raw": "{{SUPABASE_URL}}/functions/v1/tx-admin", "host": ["{{SUPABASE_URL}}"], "path": ["functions","v1","tx-admin"] }
+          }
+        },
+        {
+          "name": "DELETE tx-admin (truncate, requires ADMIN_TOKEN)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "apikey", "value": "{{SERVICE_ROLE_KEY}}" },
+              { "key": "Authorization", "value": "Bearer {{SERVICE_ROLE_KEY}}" },
+              { "key": "x-admin-token", "value": "{{ADMIN_TOKEN}}" }
+            ],
+            "url": { "raw": "{{SUPABASE_URL}}/functions/v1/tx-admin", "host": ["{{SUPABASE_URL}}"], "path": ["functions","v1","tx-admin"] }
+          }
+        }
+      ]
+    }
+  ],
+  "event": [],
+  "variable": [
+    { "key": "timestamp", "value": "{{$timestamp}}" }
+  ]
+}

@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, createMemoryHistory } from 'vue-router'
 import { useUserStore } from '@/shared/stores/user'
 import MyPage from '../apps/main/my.vue'
 import TransferPage from '../apps/main/transfer.vue'
@@ -9,17 +9,15 @@ import GroupChatRoom from '../apps/chat/group-chat-id.vue'
 import LoginPage from '../apps/main/login.vue'
 import RegisterPage from '../apps/main/register.vue'
 import SubscribePage from '../apps/main/subscribe.vue'
-import WelcomePage from '../apps/main/welcome.vue'
+
 import AdminPage from '../apps/main/admin.vue'
 
 const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
+  history: import.meta.env.TEST ? createMemoryHistory() : createWebHistory(import.meta.env.BASE_URL),
   routes: [
     {
       path: '/',
-      name: 'Welcome',
-      component: WelcomePage,
-      meta: { showNav: false }
+      redirect: '/login'
     },
     {
       path: '/login',
@@ -64,6 +62,12 @@ const router = createRouter({
       meta: { showNav: true }
     },
     {
+      path: '/rewards-log',
+      name: 'RewardsLog',
+      component: () => import('@/apps/main/rewards-log.vue'),
+      meta: { showNav: true }
+    },
+    {
       path: '/group-chat',
       name: 'GroupChatList',
       component: GroupChatList,
@@ -89,7 +93,7 @@ router.beforeEach((to, from, next) => {
   const userStore = useUserStore()
 
   // 公开页面白名单
-  const publicPaths = ['/', '/login', '/register', '/welcome', '/admin']
+  const publicPaths = ['/', '/login', '/register', '/admin']
   const requiresAuth = !publicPaths.includes(to.path)
 
   // 认证拦截
@@ -119,5 +123,15 @@ router.beforeEach((to, from, next) => {
 
   next()
 })
+
+if ((import.meta as any).env?.TEST || (import.meta as any).env?.VITE_DEMO_MODE) {
+  // 仅测试/DEMO环境暴露后端入口
+  router.addRoute({
+    path: '/dev/functions',
+    name: 'DevFunctions',
+    component: () => import('@/apps/main/BackendEntry.vue'),
+    meta: { showNav: false }
+  })
+}
 
 export default router

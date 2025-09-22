@@ -91,8 +91,8 @@ const router = useRouter()
 const features = ref([
   {
     icon: '💎',
-    title: '订阅会员',
-    description: '支付30U即可成为订阅会员，获得邀请码，开启收益之路'
+    title: '订阅代理',
+    description: '支付30U即可成为订阅代理，获得邀请码，开启收益之路'
   },
   {
     icon: '👥',

@@ -1,0 +1,93 @@
+name: CI and Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build_and_deploy:
+    name: Build, Test and Deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Use Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install deps (clean)
+        run: npm ci
+
+      - name: Run tests (CI mode)
+        run: npm run test:ci
+
+      - name: Build (PR Preview, DEMO mode)
+        if: github.event_name == 'pull_request'
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_DEMO_MODE: '1'
+        run: npm run build
+
+      - name: Build (Push/Default)
+        if: github.event_name != 'pull_request'
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: npm run build
+
+      - name: Deploy to Netlify (Production on main)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.NETLIFY_AUTH_TOKEN != '' && secrets.NETLIFY_SITE_ID != ''
+        uses: netlify/actions/cli@v2
+        with:
+          args: deploy --dir=dist --prod
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+
+      - name: Deploy Preview to Netlify (on PR, non-fork)
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false && secrets.NETLIFY_AUTH_TOKEN != '' && secrets.NETLIFY_SITE_ID != ''
+        id: preview_deploy
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: |
+          npx --yes netlify-cli deploy --dir=dist --json > deploy.json
+          URL=$(node -e "const o=require('./deploy.json'); process.stdout.write(o.deploy_url||o.url||'');")
+          echo "PREVIEW_URL=$URL" >> $GITHUB_OUTPUT
+          echo "Netlify Preview URL: $URL" >> $GITHUB_STEP_SUMMARY
+
+      - name: Comment Preview URL on PR
+        if: github.event_name == 'pull_request' && steps.preview_deploy.outputs.PREVIEW_URL != ''
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const url = process.env.PREVIEW_URL;
+            const body = [
+              '预览已就绪（DEMO模式，便于会员操作）：',
+              '',
+              `- 访问地址：${url}`,
+              '- 说明：PR 预览已开启简化演示流程（VITE_DEMO_MODE=1），便于体验核心功能',
+            ].join('
+');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body
+            });
+        env:
+          PREVIEW_URL: ${{ steps.preview_deploy.outputs.PREVIEW_URL }}

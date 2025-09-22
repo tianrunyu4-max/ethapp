@@ -47,8 +47,8 @@ export const formatCountdown = (expireTime: number) => {
 export const formatMemberLevel = (level: string) => {
   const levels: Record<string, string> = {
     normal: '普通用户',
-    member: '订阅会员',
-    vip: 'VIP会员'
+    member: '订阅代理',
+    vip: 'VIP代理'
   }
   
   return levels[level] || level

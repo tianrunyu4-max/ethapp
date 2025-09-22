@@ -1,0 +1,119 @@
+name: Deploy Edge Functions and Smoke Test
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy-and-smoke:
+    name: Deploy Functions + Smoke Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      # Required for deployment
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      # Required for function runtime calls (smoke)
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check secrets presence
+        id: check
+        run: |
+          missing=0
+          for k in SUPABASE_ACCESS_TOKEN SUPABASE_PROJECT_REF SUPABASE_URL SUPABASE_ANON_KEY; do
+            if [ -z "${!k}" ]; then
+              echo "::warning::Missing secret: $k"
+              missing=1
+            fi
+          done
+          echo "missing=$missing" >> $GITHUB_OUTPUT
+
+      - name: Setup Node
+        if: steps.check.outputs.missing == '0'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Supabase CLI
+        if: steps.check.outputs.missing == '0'
+        run: |
+          npm i -g supabase@latest
+          supabase --version
+
+      - name: Supabase Login
+        if: steps.check.outputs.missing == '0'
+        run: |
+          supabase login --token "$SUPABASE_ACCESS_TOKEN"
+
+      - name: Deploy Edge Functions
+        if: steps.check.outputs.missing == '0'
+        run: |
+          # Deploy functions individually for clearer logs; ignore-not-found via || true optional
+          supabase functions deploy admin-config --project-ref "$SUPABASE_PROJECT_REF"
+          supabase functions deploy rewards       --project-ref "$SUPABASE_PROJECT_REF"
+          supabase functions deploy users-admin   --project-ref "$SUPABASE_PROJECT_REF"
+          supabase functions deploy chat-admin    --project-ref "$SUPABASE_PROJECT_REF"
+          supabase functions deploy tx-admin      --project-ref "$SUPABASE_PROJECT_REF"
+
+      - name: Smoke Test - GET admin-config
+        if: steps.check.outputs.missing == '0'
+        run: |
+          set -e
+          curl -sf -H "apikey: $SUPABASE_ANON_KEY" \
+                  -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+                  "$SUPABASE_URL/functions/v1/admin-config" \
+                  | tee /tmp/admin-config.json
+
+      - name: Smoke Test - POST admin-config (optional)
+        if: steps.check.outputs.missing == '0' && env.SUPABASE_SERVICE_ROLE_KEY != '' && env.ADMIN_TOKEN != ''
+        run: |
+          set -e
+          curl -sf -X POST \
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "x-admin-token: $ADMIN_TOKEN" \
+            -H "content-type: application/json" \
+            -d '{"SEEING_AMOUNT":1.5,"PEER_LEVELS":5,"PEER_AMOUNT":2}' \
+            "$SUPABASE_URL/functions/v1/admin-config" \
+            | tee /tmp/admin-config-post.json
+
+      - name: Smoke Test - POST rewards: subscribe
+        if: steps.check.outputs.missing == '0'
+        run: |
+          set -e
+          curl -sf -X POST \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            -H "content-type: application/json" \
+            -d '{"eventType":"subscribe","actorId":"SMOKE_NEW","uplines":["U1","U2","U3","U4","U5"],"hasNetworkIds":["U3"]}' \
+            "$SUPABASE_URL/functions/v1/rewards" \
+            | tee /tmp/rewards-subscribe.json
+
+      - name: Summarize
+        if: steps.check.outputs.missing == '0'
+        run: |
+          echo "Deployment and smoke test finished."
+          echo "admin-config GET:  $(wc -c < /tmp/admin-config.json 2>/dev/null || echo 0) bytes"
+          echo "admin-config POST: $(wc -c < /tmp/admin-config-post.json 2>/dev/null || echo 0) bytes"
+          echo "rewards subscribe:  $(wc -c < /tmp/rewards-subscribe.json 2>/dev/null || echo 0) bytes"
+
+      - name: Skip notice (secrets missing)
+        if: steps.check.outputs.missing != '0'
+        run: |
+          echo "::notice::Secrets incomplete, skipped deploy & smoke."

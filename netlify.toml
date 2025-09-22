@@ -1,0 +1,13 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# 可根据需要扩展 Context（示例）
+[context.production]
+  # 这里可放仅生产使用的设置（环境变量仍建议在 Netlify 仪表盘配置）
+
+# 如果你使用 functions（Netlify Functions），可以设置目录（当前项目用 Supabase Edge Functions，可忽略）
+#[functions]
+#  directory = "netlify/functions"
+
+# 已有 _redirects 文件会被 Netlify 自动识别，这里无需重复声明

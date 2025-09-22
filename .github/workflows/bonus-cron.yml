@@ -1,0 +1,67 @@
+name: Daily Bonus Settle (Dubai 00:00)
+
+on:
+  schedule:
+    # GitHub Actions uses UTC. Dubai(UTC+4) 00:00 = 20:00 UTC (previous day)
+    - cron: "0 20 * * *"
+  workflow_dispatch: {}
+
+jobs:
+  settle_bonus_daily:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Prepare payload from source
+        id: fetch
+        env:
+          SRC_URL: ${{ secrets.BONUS_SOURCE_URL }}
+          SRC_TOKEN: ${{ secrets.BONUS_SOURCE_TOKEN }}
+        run: |
+          set -e
+          if [ -z "$SRC_URL" ]; then
+            echo "BONUS_SOURCE_URL not set. Using zeros."
+            echo '{}' > data.json
+          else
+            curl -sS -H "Authorization: Bearer $SRC_TOKEN" "$SRC_URL" > data.json
+          fi
+          echo "Source payload:"
+          cat data.json
+          # Guard defaults
+          NEW_ORDERS=$(jq -r '.newOrders // 0' data.json)
+          ELIGIBLE=$(jq -c '.eligibleUserIds // []' data.json)
+          CARRY=$(jq -r '.carryOver // 0' data.json)
+          NOW_TS=$(date +%s%3N)
+          echo "::set-output name=newOrders::$NEW_ORDERS"
+          echo "::set-output name=eligible::$ELIGIBLE"
+          echo "::set-output name=carry::$CARRY"
+          echo "::set-output name=ts::$NOW_TS"
+
+      - name: Invoke rewards function (bonus_settle)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -e
+          FN_URL="${SUPABASE_URL%/}/functions/v1/rewards"
+          BODY=$(jq -n --argjson newOrders "${{ steps.fetch.outputs.newOrders }}" \
+                      --argjson eligible "${{ steps.fetch.outputs.eligible }}" \
+                      --argjson carry "${{ steps.fetch.outputs.carry }}" \
+                      --arg ts "${{ steps.fetch.outputs.ts }}" \
+                      '{
+                        eventType: "bonus_settle",
+                        actorId: "SYSTEM-CRON",
+                        newOrders: $newOrders,
+                        eligibleUserIds: $eligible,
+                        carryOver: $carry,
+                        p_event_id: ("bonus-" + $ts),
+                        ts: ($ts | tonumber)
+                      }')
+          echo "POST Body:"
+          echo "$BODY" | jq .
+          curl -sS -X POST "$FN_URL" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            -H "content-type: application/json" \
+            --data "$BODY" \
+            | tee response.json
+          echo "Response:"
+          cat response.json

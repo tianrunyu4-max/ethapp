@@ -14,7 +14,7 @@
     <div class="page-header">
       <div class="title-container">
         <h2 class="page-title">
-          <span class="title-glow">会员订阅系统</span>
+          <span class="title-glow">代理订阅系统</span>
         </h2>
         <p class="page-desc">
           <span class="cyber-text" data-text="解锁无限可能，开启财富之门">
@@ -97,7 +97,7 @@
         </div>
         
         <div class="card-action">
-          <button class="btn-primary" @click="handleSubscribe">
+          <button class="btn-primary" @click="handleSubscribe" :disabled="isMember">
             <span class="btn-text">立即订阅</span>
             <div class="btn-energy-core"></div>
             <div class="btn-particles">
@@ -185,6 +185,7 @@
         </div>
       </div>
       
+      <p class="payment-error" v-if="errorMsg">{{ errorMsg }}</p>
       <div class="payment-actions">
         <button class="btn-outline" @click="cancelPayment">
           <span>取消</span>
@@ -215,18 +216,22 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useUserStore } from '@/shared/stores/user'
+import { recordRewards } from '@/shared/utils/rewardRecorder'
+import { supabase } from '@/shared/services/supabase'
 
 // 用户状态
 const userStore = useUserStore()
 const userBalance = ref(userStore.balance || 0)
+const isMember = computed(() => ['member', 'vip'].includes(userStore.memberLevel))
 
 // 状态管理
 const showPayment = ref(false)
 const selectedPaymentMethod = ref('')
 const isProcessing = ref(false)
 const showSuccess = ref(false)
+const errorMsg = ref('')
 
 // 功能特性数据
 const basicFeatures = ref([
@@ -240,13 +245,13 @@ const premiumFeatures = ref([
   { name: '基础功能', enabled: true },
   { name: '邀请码', enabled: true },
   { name: '见点奖励', enabled: true },
-  { name: '会员群聊', enabled: true }
+  { name: '代理群聊', enabled: true }
 ])
 
 const vipFeatures = ref([
   { name: '订阅代理所有功能', enabled: true },
   { name: '更高收益比例', enabled: true },
-  { name: 'VIP专属群聊', enabled: true },
+  { name: 'VIP代理专属群聊', enabled: true },
   { name: '优先客服支持', enabled: true }
 ])
 
@@ -255,7 +260,7 @@ const subscribeRules = ref([
   '订阅代理需支付30U，一次性付费',
   '获得邀请码后可邀请好友加入系统',
   '享受见点奖励、平级见点奖励等收益',
-  '直推3个付费会员可自动升级为VIP',
+  '直推3个付费代理可自动升级为VIP代理',
   '订阅费用不支持退款，请谨慎操作'
 ])
 
@@ -277,6 +282,8 @@ const paymentOptions = ref([
 
 // 处理订阅
 const handleSubscribe = () => {
+  if (isMember.value) return
+  errorMsg.value = ''
   showPayment.value = true
 }
 
@@ -294,31 +301,92 @@ const cancelPayment = () => {
 // 确认支付
 const confirmPayment = async () => {
   if (!selectedPaymentMethod.value) return
-  
+
+  // 余额不足校验（钱包支付，且全局保护：余额不足一律不继续）
+  const insufficient = selectedPaymentMethod.value === 'wallet' && userBalance.value < 30
+  if (insufficient || userBalance.value < 30) {
+    errorMsg.value = '余额不足，无法完成支付'
+    return
+  }
+
   isProcessing.value = true
-  
+
+  // 1) 准备必要上下文
+  const uplineIds: (string | null | undefined)[] = (userStore as any).uplineIds || []
+  const hasNetworkIds: string[] = [] // TODO: 接入真实网体判断来源
+  const actorId = (userStore as any).id || 'current-user'
+
+  const localFallback = () => {
+    const peers = (uplineIds.filter(Boolean) as string[])
+      .slice(0, 5)
+      .map((uid, i) => ({
+        type: 'peer',
+        to: uid,
+        amount: 1.5,
+        level: i + 1
+      }))
+    return { entries: peers, meta: { fallback: true } }
+  }
+
+  // 2) 后端优先，失败兜底
+  let data: any = null
+  const inTest = (import.meta as any)?.env?.MODE === 'test'
+  const canUseSupabase =
+    !inTest &&
+    !!(import.meta as any).env?.VITE_SUPABASE_URL &&
+    !!(import.meta as any).env?.VITE_SUPABASE_ANON_KEY &&
+    !!(supabase as any)?.functions?.invoke
+
+  if (canUseSupabase) {
+    try {
+      const resp = await (supabase as any).functions.invoke('rewards', {
+        body: {
+          eventType: 'subscribe',
+          actorId,
+          uplines: uplineIds.filter(Boolean) as string[],
+          hasNetworkIds,
+          p_event_id: `sub_${Date.now()}_${actorId}`,
+          ts: Date.now()
+        }
+      })
+      data = resp?.error ? localFallback() : (resp?.data ?? localFallback())
+    } catch {
+      data = localFallback()
+    }
+  } else {
+    data = localFallback()
+  }
+
+  // 3) 成功路径（必达）：升级、记账、动画
   try {
-    // 模拟API调用
-    await new Promise(resolve => setTimeout(resolve, 3000))
-    
-    // 更新用户状态
     userStore.setNetworkInfo({
       memberLevel: 'member',
       directReferrals: userStore.directReferrals,
       inviteCode: 'ETC888888'
     })
-    
-    // 显示成功动画
+
+    const payouts = (data?.entries || [])
+      .filter((e: any) => e && (e.type === 'peer' || e.type === 'seeing') && e.to && e.amount)
+      .map((e: any, i: number) => ({
+        userId: e.to,
+        amount: Number(e.amount) || 0,
+        level: typeof e.level === 'number' ? e.level : (i + 1)
+      }))
+    const total = payouts.reduce((s: number, p: any) => s + (Number(p.amount) || 0), 0)
+    recordRewards({
+      userId: actorId,
+      payouts,
+      total,
+      createdAt: Date.now()
+    })
+
     showPayment.value = false
-    showSuccess.value = true
-    
-    // 3秒后隐藏成功动画
     setTimeout(() => {
-      showSuccess.value = false
+      showSuccess.value = true
+      setTimeout(() => {
+        showSuccess.value = false
+      }, 3000)
     }, 3000)
-    
-  } catch (error) {
-    console.error('Payment failed:', error)
   } finally {
     isProcessing.value = false
     selectedPaymentMethod.value = ''

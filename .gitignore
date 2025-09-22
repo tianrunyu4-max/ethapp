@@ -23,6 +23,9 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+# Functions local env files
+functions/**/.env
+functions/**/.env.*
 
 # TypeScript
 *.tsbuildinfo

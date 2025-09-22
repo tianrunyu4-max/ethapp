@@ -14,19 +14,19 @@
           <h3 class="rule-title">见点奖</h3>
         </div>
         <div class="card-content">
-          <p class="rule-desc">在"你的网体"新增付费会员时，向上5级，每级2U</p>
+          <p class="rule-desc">在“你的网体”新增付费代理时，见点奖15U（紧缩归属，立即结算）</p>
           <div class="rule-details">
             <div class="detail-item">
               <span class="label">奖励层级：</span>
               <span class="value">向上5级</span>
             </div>
             <div class="detail-item">
-              <span class="label">每级奖励：</span>
-              <span class="value">2U</span>
+              <span class="label">单次奖励：</span>
+              <span class="value">15U</span>
             </div>
             <div class="detail-item">
-              <span class="label">总奖励：</span>
-              <span class="value">10U</span>
+              <span class="label">发放方式：</span>
+              <span class="value">紧缩到拥有网体者</span>
             </div>
             <div class="detail-item">
               <span class="label">资格条件：</span>
@@ -43,7 +43,7 @@
           <h3 class="rule-title">平级见点奖</h3>
         </div>
         <div class="card-content">
-          <p class="rule-desc">你有网体，且你的直推也拥有网体时，你对其网体新增同样拿向上5级每级2U</p>
+          <p class="rule-desc">当下线获得见点奖时，沿直推链向上5级，每级1.5U（不找网体）</p>
           <div class="rule-details">
             <div class="detail-item">
               <span class="label">奖励层级：</span>
@@ -51,11 +51,11 @@
             </div>
             <div class="detail-item">
               <span class="label">每级奖励：</span>
-              <span class="value">2U</span>
+              <span class="value">1.5U</span>
             </div>
             <div class="detail-item">
               <span class="label">总奖励：</span>
-              <span class="value">10U</span>
+              <span class="value">7.5U</span>
             </div>
             <div class="detail-item">
               <span class="label">触发条件：</span>
